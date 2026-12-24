@@ -149,4 +149,16 @@ func TestWorktreeLifecycle(t *testing.T) {
 	if s := list(); strings.Contains(s, "**klar**") || !strings.Contains(s, "**opushad**: mitt eget syfte\n") || !strings.Contains(s, "Egen rad") {
 		t.Errorf("listan efter städning:\n%s", s)
 	}
+
+	// En annan klon med samma namn, t.ex. en CI-körares, får varken tömma eller växa listan
+	run(root, "clone", "-q", "origin.git", "klon/app")
+	before := list()
+	for range 2 {
+		if _, err := c.syncWorktrees(state.Repo{Name: "app", Path: filepath.Join(root, "klon", "app"), Default: "main"}, u, true, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s := list(); s != before {
+		t.Errorf("klonen ändrade listan:\n%s", s)
+	}
 }

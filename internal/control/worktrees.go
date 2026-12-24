@@ -225,6 +225,25 @@ func readPurposes(text string) map[string]string {
 	return out
 }
 
+var wtBlock = regexp.MustCompile("(?m)^- \\*\\*.+?\\*\\*: .*\n  - `([^`]+)`.*\n(?:  - .*\n)*")
+
+// othersEntries är posterna för mappar som finns kvar men inte är repots egna. Flera kloner med samma namn
+// (t.ex. CI-körarnas) delar lista, och en klon får inte radera en annans syften.
+func othersEntries(text string, infos []worktreeInfo) string {
+	_, text, _ = strings.Cut(text, wtStart)
+	text, _, _ = strings.Cut(text, wtEnd)
+	out := ""
+	for _, m := range wtBlock.FindAllStringSubmatch(text, -1) {
+		if slices.ContainsFunc(infos, func(in worktreeInfo) bool { return in.Path == m[1] }) {
+			continue
+		}
+		if _, err := os.Stat(m[1]); err == nil {
+			out += m[0]
+		}
+	}
+	return out
+}
+
 func guessPurpose(r state.Repo, in worktreeInfo) string {
 	s := ""
 	if ownCommits(r.Path, in.Branch) {
@@ -237,7 +256,7 @@ func guessPurpose(r state.Repo, in worktreeInfo) string {
 }
 
 // writeWorktrees skriver om listan mellan markeringarna. Syften som redan står där behålls, även ändrade för hand;
-// purposes går före. Poster för worktrees som inte finns i infos försvinner.
+// purposes går före. Poster försvinner när worktreen inte finns i infos och mappen är borta.
 func writeWorktrees(cfg config.Config, r state.Repo, infos []worktreeInfo, purposes map[string]string) error {
 	path := worktreesPath(cfg, r.Name)
 	if path == "" {
@@ -250,10 +269,10 @@ func writeWorktrees(cfg config.Config, r state.Repo, infos []worktreeInfo, purpo
 	if errors.Is(err, os.ErrNotExist) && len(infos) == 0 {
 		return nil
 	}
-	known := readPurposes(string(old))
+	known, others := readPurposes(string(old)), othersEntries(string(old), infos)
 	var b strings.Builder
 	b.WriteString(wtStart + "\n")
-	if len(infos) == 0 {
+	if len(infos) == 0 && others == "" {
 		b.WriteString("Inga worktrees just nu.\n")
 	}
 	for i := range infos {
@@ -270,7 +289,7 @@ func writeWorktrees(cfg config.Config, r state.Repo, infos []worktreeInfo, purpo
 			fmt.Fprintf(&b, "  - **Förslag: ta bort.** Orörd i mer än 48 timmar. `devctl worktree rm \"%s\"`\n", in.Path)
 		}
 	}
-	b.WriteString(wtEnd)
+	b.WriteString(others + wtEnd)
 	s := string(old)
 	i, j := strings.Index(s, wtStart), strings.Index(s, wtEnd)
 	var out string
