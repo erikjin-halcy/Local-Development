@@ -1,7 +1,8 @@
 package control
 
 // Städförslag: worktrees och branches som är mergade och inte används längre. Inget tas bort
-// automatiskt; borttagning kräver bekräftelse och använder git branch -d (aldrig -D).
+// automatiskt här; borttagning kräver bekräftelse och använder git branch -d (aldrig -D).
+// Färdiga worktrees (utan branchen) städas automatiskt i worktrees.go.
 
 import (
 	"errors"

@@ -36,8 +36,10 @@ const usage = `devctl – kontrollpanel för lokalt utvecklingsarbete
   devctl ci <repo> [--branch b]  GitHub Actions-status
   devctl status [--all] [--json] repos, worktrees, panes, servrar och containrar
   devctl worker start <repo> <branch> [--feature f] [--base b] [--task "..."]   ny pane i repots session
-  devctl worktree add <repo> <branch> [--base b] [--path p]
+  devctl worktree add <repo> <branch> [--purpose "…"] [--base b] [--path p]
   devctl worktree rm <sökväg> [--force]
+  devctl worktree purpose <sökväg> "syfte"   ändrar syftet i repots Worktrees.md i Obsidian
+  devctl worktree sweep [--yes]     alla worktrees: syfte, läge och förslag; --yes tar bort de färdiga (sker annars var 10:e minut)
   devctl pane list | send <%%id> <text> | keys <%%id> <tangenter…> | capture <%%id> [-n rader]
   devctl graph <repo>            commitgraf över alla branches
   devctl actions <repo>          skript, make-mål, deploy och egna actions för repot
@@ -111,7 +113,7 @@ func main() {
 		if len(pos) < 3 || pos[0] != "start" {
 			fail(errors.New("användning: devctl worker start <repo> <branch> [--feature f] [--base b] [--task t] [--session s]"))
 		}
-		a := map[string]any{"repo": pos[1], "branch": pos[2], "base": flags["base"], "task": flags["task"], "feature": flags["feature"], "session": flags["session"]}
+		a := map[string]any{"repo": pos[1], "branch": pos[2], "base": flags["base"], "task": flags["task"], "purpose": flags["purpose"], "feature": flags["feature"], "session": flags["session"]}
 		if v, ok := flags["cmd"]; ok {
 			a["cmd"] = v
 		}
@@ -119,12 +121,31 @@ func main() {
 	case "worktree":
 		switch {
 		case len(pos) >= 3 && pos[0] == "add":
-			printResult(c.do("worktree_add", map[string]any{"repo": pos[1], "branch": pos[2], "base": flags["base"], "path": flags["path"]}))
+			printResult(c.do("worktree_add", map[string]any{"repo": pos[1], "branch": pos[2], "base": flags["base"], "path": flags["path"], "purpose": flags["purpose"]}))
 		case len(pos) >= 2 && (pos[0] == "rm" || pos[0] == "remove"):
 			_, force := flags["force"]
 			printResult(c.do("worktree_remove", map[string]any{"path": abs(pos[1]), "force": force}))
+		case len(pos) >= 3 && pos[0] == "purpose":
+			_, guess := flags["guess"]
+			_, err := c.do("worktree_purpose", map[string]any{"path": abs(pos[1]), "purpose": strings.Join(pos[2:], " "), "guess": guess})
+			must(err)
+		case len(pos) == 1 && pos[0] == "sweep":
+			_, yes := flags["yes"]
+			res, err := c.do("worktree_sweep", map[string]any{"remove": yes})
+			must(err)
+			items, _ := res.([]any)
+			for _, x := range items {
+				it := x.(map[string]any)
+				status := it["status"]
+				if it["removed"] == true {
+					status = "borttagen, branchen finns kvar"
+				} else if it["suggest"] == true {
+					status = fmt.Sprintf("%v · FÖRSLAG: ta bort, orörd i mer än 48 timmar", status)
+				}
+				fmt.Printf("%s · %s: %v\n  %s\n  %v\n", it["repo"], it["branch"], it["purpose"], it["path"], status)
+			}
 		default:
-			fail(errors.New("användning: devctl worktree add <repo> <branch> | rm <sökväg>"))
+			fail(errors.New("användning: devctl worktree add <repo> <branch> [--purpose p] | rm <sökväg> | purpose <sökväg> <syfte> | sweep [--yes]"))
 		}
 	case "pane":
 		paneCmd(c, pos, flags)
@@ -357,7 +378,7 @@ func abs(p string) string {
 func parse(args []string) ([]string, map[string]string) {
 	var pos []string
 	flags := map[string]string{}
-	boolean := map[string]bool{"json": true, "all": true, "force": true, "open": true, "remove": true, "yes": true, "reload": true, "main": true, "clear": true}
+	boolean := map[string]bool{"json": true, "all": true, "force": true, "open": true, "remove": true, "yes": true, "reload": true, "main": true, "clear": true, "guess": true}
 	// (--context, --background och --from tar värden)
 	for i := 0; i < len(args); i++ {
 		a := args[i]

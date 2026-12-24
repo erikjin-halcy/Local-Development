@@ -71,6 +71,10 @@ func Run(cfg config.Config) error {
 				if _, err := ctl.SyncSessions(); err != nil {
 					log.Println("claude-sessioner:", err)
 				}
+				// Färdiga worktrees tas bort och syfteslistorna uppdateras
+				if _, err := ctl.SweepWorktrees(true); err != nil {
+					log.Println("worktrees:", err)
+				}
 				time.Sleep(10 * time.Minute)
 			}
 		}()

@@ -67,6 +67,9 @@ func (c *Controller) worktreeAdd(a Args) (any, error) {
 	branch := a.S("branch")
 	for _, wt := range r.Worktrees {
 		if wt.Branch == branch {
+			if p := a.S("purpose"); p != "" {
+				c.updateWorktrees(*r, map[string]string{wt.Path: p})
+			}
 			return map[string]any{"path": wt.Path, "branch": branch, "created": false, "repo": r.Name}, nil
 		}
 	}
@@ -99,6 +102,7 @@ func (c *Controller) worktreeAdd(a Args) (any, error) {
 		nr.Worktrees = []state.Worktree{{Path: path, Branch: branch}}
 		_ = c.ensureClaudeContext(nr)
 	}
+	c.updateWorktrees(*r, map[string]string{path: a.S("purpose")})
 	return map[string]any{"path": path, "branch": branch, "created": true, "repo": r.Name}, nil
 }
 
@@ -126,6 +130,7 @@ func (c *Controller) worktreeRemove(a Args) (any, error) {
 	if _, err := git(r.Path, args...); err != nil {
 		return nil, fmt.Errorf("%v (har worktreen ändringar? använd force)", err)
 	}
+	c.updateWorktrees(*r, nil)
 	return nil, nil
 }
 
@@ -976,6 +981,9 @@ func repoSection(cfg config.Config, r state.Repo) string {
 			line += " · senaste commit " + time.Unix(wt.Last.Unix, 0).Format("2006-01-02")
 		}
 		b.WriteString(line + "\n")
+	}
+	if _, err := os.Stat(worktreesPath(cfg, r.Name)); err == nil {
+		b.WriteString("\n[[" + r.Name + "/Worktrees|Worktrees och deras syften]]\n")
 	}
 	if d := claudeDir(cfg, r.Name); d != "" {
 		b.WriteString("\n## Claude\n- [[" + r.Name + "/Claude/CLAUDE|Personliga instruktioner (CLAUDE.md)]]: läses in av Claude Code i repots worktrees\n")

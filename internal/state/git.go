@@ -168,27 +168,13 @@ func discover(roots []string, depth int) []string {
 
 var ghRe = regexp.MustCompile(`github\.com[:/]([^/]+/[^/]+?)(\.git)?$`)
 
-func loadRepo(common string) *Repo {
-	main := common
-	if filepath.Base(common) == ".git" {
-		main = filepath.Dir(common)
-	}
-	r := &Repo{Name: filepath.Base(main), Path: main, CommonDir: common, Worktrees: []Worktree{}, Branches: []Branch{}, PRs: []PR{}}
-	if out, err := git(main, "remote", "get-url", "origin"); err == nil {
-		r.Remote = strings.TrimSpace(out)
-		if m := ghRe.FindStringSubmatch(r.Remote); m != nil {
-			r.GitHub = m[1]
-		}
-	}
-	if out, err := git(main, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); err == nil {
-		r.Default = strings.TrimPrefix(strings.TrimSpace(out), "origin/")
-	}
-
+// ListWorktrees läser repots worktrees direkt från git, utan status. Den första är alltid huvudmappen.
+func ListWorktrees(main string) ([]Worktree, error) {
 	out, err := git(main, "worktree", "list", "--porcelain")
 	if err != nil {
-		r.Error = err.Error()
-		return r
+		return nil, err
 	}
+	wts := []Worktree{}
 	for i, block := range strings.Split(strings.TrimSpace(out), "\n\n") {
 		var wt Worktree
 		for _, l := range strings.Split(block, "\n") {
@@ -218,8 +204,33 @@ func loadRepo(common string) *Repo {
 		}
 		wt.Main = i == 0
 		wt.Panes, wt.Servers, wt.Containers = []string{}, []int{}, []string{}
-		r.Worktrees = append(r.Worktrees, wt)
+		wts = append(wts, wt)
 	}
+	return wts, nil
+}
+
+func loadRepo(common string) *Repo {
+	main := common
+	if filepath.Base(common) == ".git" {
+		main = filepath.Dir(common)
+	}
+	r := &Repo{Name: filepath.Base(main), Path: main, CommonDir: common, Worktrees: []Worktree{}, Branches: []Branch{}, PRs: []PR{}}
+	if out, err := git(main, "remote", "get-url", "origin"); err == nil {
+		r.Remote = strings.TrimSpace(out)
+		if m := ghRe.FindStringSubmatch(r.Remote); m != nil {
+			r.GitHub = m[1]
+		}
+	}
+	if out, err := git(main, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); err == nil {
+		r.Default = strings.TrimPrefix(strings.TrimSpace(out), "origin/")
+	}
+
+	wts, err := ListWorktrees(main)
+	if err != nil {
+		r.Error = err.Error()
+		return r
+	}
+	r.Worktrees = wts
 
 	var wg sync.WaitGroup
 	for i := range r.Worktrees {
