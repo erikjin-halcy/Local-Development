@@ -75,7 +75,7 @@ func (c *Controller) actions() map[string]action {
 		"keys": c.keys, "capture": c.capture, "attach": c.attach, "set_parent": c.setParent,
 		"orchestrator_window": c.orchestratorWindow,
 		// git
-		"worktree_add": c.worktreeAdd, "worktree_remove": c.worktreeRemove, "worktree_prune": c.worktreePrune,
+		"worktree_add": c.worktreeAdd, "worktree_remove": c.worktreeRemove, "worktree_prune": c.worktreePrune, "worktree_sweep": c.worktreeSweep, "worktree_purpose": c.worktreePurpose,
 		"archive": c.archive, "open_privacy": c.openPrivacy, "run_action": c.runAction, "edit_actions": c.editActions, "edit_flow": c.editFlow, "flow_send": c.flowSend, "repo_note": c.repoNote, "sync_sessions": c.syncSessionsAction,
 		"workflow_status": c.workflowStatus, "workflow_cancel": c.workflowCancel, "ci_rerun": c.ciRerun, "ci_dispatch": c.ciDispatch,
 		"kill_processes": c.killProcesses, "open_parked": c.openParked, "orch_history": c.orchHistory, "orchestrator_reload": c.orchestratorReload,

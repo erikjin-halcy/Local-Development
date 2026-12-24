@@ -67,8 +67,10 @@ devctl autostart     # starta vid inloggning (--remove för att ta bort)
 ```bash
 devctl status [--all] [--json]                      # repos → worktrees → panes/servrar/containrar
 devctl graph <repo>                                 # commitgraf över alla branches
-devctl worktree add <repo> <branch> [--base main]   # ny worktree (ny eller befintlig branch)
+devctl worktree add <repo> <branch> --purpose "…" [--base main]   # ny worktree (ny eller befintlig branch)
 devctl worktree rm <sökväg> [--force]
+devctl worktree purpose <sökväg> "…"                # ändra syftet
+devctl worktree sweep [--yes]                       # syfte och läge för alla worktrees; --yes tar bort de färdiga
 devctl worker start <repo> <branch> [--task "…"]    # worktree + tmux-fönster med Claude
 devctl pane list | send %ID "text" | keys %ID Escape | capture %ID -n 120
 devctl note <repo> <branch> [--open]                # branchens anteckning i Obsidian
@@ -247,6 +249,7 @@ Claude jobbar, sparar den det direkt, gör klart uppgiften och tar sedan upp det
 | Arkiverade repos | `~/.config/devctl/archive.json` | nej |
 | Loggar, pid, orkestratorns instruktioner | `~/.cache/devctl/` | nej |
 | Repo-mappar, branch-anteckningar, Claude-kontext, parkerat, dagliga loggar | Obsidian-valvet i `obsidian.vault` | nej |
+| Syfte och läge för varje worktree | `Worktrees.md` i repots mapp i valvet | nej |
 | Personlig `CLAUDE.local.md` i varje worktree | worktreen (utesluten via `.git/info/exclude`) | nej |
 
 Inget av ditt eget sparas i repot, så samma kod fungerar för alla.
