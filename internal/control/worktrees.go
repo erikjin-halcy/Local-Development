@@ -227,7 +227,7 @@ func readPurposes(text string) map[string]string {
 
 var wtBlock = regexp.MustCompile("(?m)^- \\*\\*.+?\\*\\*: .*\n  - `([^`]+)`.*\n(?:  - .*\n)*")
 
-// othersEntries är posterna för mappar som finns kvar men inte är repots egna. Flera kloner med samma namn
+// othersEntries är posterna för worktrees som finns kvar (mappen har .git) men inte är repots egna. Flera kloner med samma namn
 // (t.ex. CI-körarnas) delar lista, och en klon får inte radera en annans syften.
 func othersEntries(text string, infos []worktreeInfo) string {
 	_, text, _ = strings.Cut(text, wtStart)
@@ -237,7 +237,7 @@ func othersEntries(text string, infos []worktreeInfo) string {
 		if slices.ContainsFunc(infos, func(in worktreeInfo) bool { return in.Path == m[1] }) {
 			continue
 		}
-		if _, err := os.Stat(m[1]); err == nil {
+		if _, err := os.Stat(filepath.Join(m[1], ".git")); err == nil {
 			out += m[0]
 		}
 	}
@@ -256,7 +256,7 @@ func guessPurpose(r state.Repo, in worktreeInfo) string {
 }
 
 // writeWorktrees skriver om listan mellan markeringarna. Syften som redan står där behålls, även ändrade för hand;
-// purposes går före. Poster försvinner när worktreen inte finns i infos och mappen är borta.
+// purposes går före. Poster försvinner när worktreen inte finns i infos och mappen saknar .git.
 func writeWorktrees(cfg config.Config, r state.Repo, infos []worktreeInfo, purposes map[string]string) error {
 	path := worktreesPath(cfg, r.Name)
 	if path == "" {

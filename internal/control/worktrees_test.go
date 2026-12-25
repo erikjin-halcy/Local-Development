@@ -161,4 +161,16 @@ func TestWorktreeLifecycle(t *testing.T) {
 	if s := list(); s != before {
 		t.Errorf("klonen ändrade listan:\n%s", s)
 	}
+
+	// En borttagen worktree vars mapp ligger kvar med skräp ska bort ur listan
+	run(repo, "worktree", "remove", "--force", filepath.Join(root, "smutsig"))
+	if err := os.MkdirAll(filepath.Join(root, "smutsig", ".claude"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.syncWorktrees(r, u, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	if s := list(); strings.Contains(s, "**smutsig**") || !strings.Contains(s, "**opushad**") {
+		t.Errorf("listan efter tom mapp:\n%s", s)
+	}
 }
