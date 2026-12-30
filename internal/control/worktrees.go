@@ -36,7 +36,7 @@ var regenerable = map[string]bool{
 	"node_modules": true, ".venv": true, "venv": true, "__pycache__": true, ".pytest_cache": true, ".mypy_cache": true,
 	".ruff_cache": true, ".next": true, ".turbo": true, ".vite": true, ".swc": true, ".cache": true, "dist": true, "build": true,
 	".build": true, "DerivedData": true, ".terraform": true, "coverage": true, "test-results": true, "playwright-report": true,
-	"next-env.d.ts": true, ".DS_Store": true,
+	"next-env.d.ts": true, ".DS_Store": true, ".runs": true, ".terraform.lock.hcl": true,
 }
 
 type worktreeInfo struct {

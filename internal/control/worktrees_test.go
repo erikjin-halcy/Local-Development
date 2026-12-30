@@ -35,7 +35,7 @@ func TestWorktreeLifecycle(t *testing.T) {
 	}
 	run(root, "init", "-q", "--bare", "origin.git")
 	run(root, "init", "-q", "-b", "main", "app")
-	write(filepath.Join(repo, ".gitignore"), ".env\n.env.local\nnode_modules/\n")
+	write(filepath.Join(repo, ".gitignore"), ".env\n.env.local\nnode_modules/\n.runs/\n.terraform.lock.hcl\n")
 	run(repo, "add", ".")
 	run(repo, "commit", "-q", "-m", "start")
 	run(repo, "remote", "add", "origin", filepath.Join(root, "origin.git"))
@@ -59,10 +59,13 @@ func TestWorktreeLifecycle(t *testing.T) {
 	write(filepath.Join(add("hemlig", true, true), ".env"), "x")
 	klar := add("klar", true, true)
 	write(filepath.Join(klar, ".env.local"), "samma") // finns likadan i huvudmappen
-	if err := os.Mkdir(filepath.Join(klar, "node_modules"), 0o755); err != nil {
-		t.Fatal(err)
+	for _, d := range []string{"node_modules", ".runs"} {
+		if err := os.Mkdir(filepath.Join(klar, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		write(filepath.Join(klar, d, "a.js"), "x")
 	}
-	write(filepath.Join(klar, "node_modules", "a.js"), "x")
+	write(filepath.Join(klar, ".terraform.lock.hcl"), "x")
 	last := add("låst", true, true)
 	run(repo, "worktree", "lock", last)
 	aktiv := add("aktiv", true, true)
