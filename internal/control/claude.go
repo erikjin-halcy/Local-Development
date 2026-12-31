@@ -103,7 +103,8 @@ func (c *Controller) ensureClaudeContext(r state.Repo) error {
 			continue // användarens egen fil
 		}
 		var body strings.Builder
-		fmt.Fprintf(&body, "%s\n<!-- Skapad av devctl. Committas inte (står i .git/info/exclude).\n     Dina personliga instruktioner för %s ligger i Obsidian och läses in här: -->\n@%s/CLAUDE.md\n", localMarker, r.Name, short)
+		// Tomraden före @ krävs av Prettier, annars fälls formatkontrollen i repon som kör den
+		fmt.Fprintf(&body, "%s\n<!-- Skapad av devctl. Committas inte (står i .git/info/exclude).\n     Dina personliga instruktioner för %s ligger i Obsidian och läses in här: -->\n\n@%s/CLAUDE.md\n", localMarker, r.Name, short)
 		// En CLAUDE.local.md gör att Claude slutar läsa AGENTS.md om repot inte har en CLAUDE.md
 		if _, err := os.Stat(filepath.Join(wt.Path, "AGENTS.md")); err == nil {
 			if _, err := os.Stat(filepath.Join(wt.Path, "CLAUDE.md")); err != nil {
